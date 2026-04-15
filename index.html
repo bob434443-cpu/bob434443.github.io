@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心潮AI · 大学生情绪解压舱</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+            /* 轻雾森林背景 - 治愈宁静风格 */
+            background: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), 
+                        url('https://images.unsplash.com/photo-1511497584788-876760111969?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') 
+                        center/cover no-repeat fixed;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+        
+        .chat-container {
+            width: 100%;
+            max-width: 860px;
+            background: rgba(255, 255, 255, 0.93);   /* 半透明，让森林背景微微透出 */
+            border-radius: 28px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            backdrop-filter: blur(12px);   /* 毛玻璃效果 */
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #6b46c1, #9f7aea);
+            color: white;
+            padding: 22px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        
+        .header::before {
+            content: "🌫️";
+            font-size: 28px;
+        }
+        
+        .messages {
+            height: 580px;
+            overflow-y: auto;
+            padding: 25px;
+            background: rgba(248, 250, 252, 0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .message {
+            max-width: 78%;
+            padding: 14px 18px;
+            border-radius: 20px;
+            line-height: 1.65;
+            font-size: 15.5px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        
+        .user {
+            align-self: flex-end;
+            background: linear-gradient(90deg, #6b46c1, #9f7aea);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+        
+        .ai {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #e0e7ff;
+            color: #1e2937;
+            border-bottom-left-radius: 6px;
+        }
+        
+        .input-area {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 12px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid #e0e7ff;
+            border-radius: 20px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+        }
+        
+        button {
+            background: linear-gradient(90deg, #6b46c1, #9f7aea);
+            color: white;
+            border: none;
+            padding: 0 32px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(107, 70, 193, 0.35);
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            心潮AI · 大学生情绪解压舱
+        </div>
+        
+        <div class="messages" id="messages">
+            <div class="message ai">
+                嘿，你好呀～<br><br>
+    最近是不是也感觉挺累的？<br>
+    期末周、实习投递、宿舍那些破事、还是突然就emo了……<br>
+    或者想跟我分享什么趣事<br>
+    都没关系，这里没有评判，只有陪伴。<br><br>
+    想聊什么就聊什么，我会一直在这儿听你说。
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" id="userInput" 
+                   placeholder="输入你的心情或压力...（例如：最近感觉好累，好想逃避）" 
+                   autocomplete="off" />
+            <button onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 请在这里粘贴你的阿里云 API Key ====================
+        const API_KEY = "sk-8d6f51b1c7224d0dbb7d063a0dc5b397";   // ←←← 替换成你的真实API Key
+
+        const API_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
+
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            addMessage(msg, "user");
+            input.value = "";
+
+            const typingId = addMessage("心潮AI正在中思考...", "ai", true);
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: "qwen-max",
+                        messages: [
+                            { 
+                                role: "system", 
+                                content: "你是一位温暖、温柔、共情力强的大学生情绪陪伴师。用像亲切学长/学姐一样的语气聊天，针对学业、就业、宿舍、恋爱等压力提供陪伴和建议。语气自然、温暖、多鼓励，避免说教，回复控制在150字以内。" 
+                            },
+                            { role: "user", content: msg }
+                        ],
+                        temperature: 0.78,
+                        stream: false
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                const reply = data.choices[0].message.content;
+
+                document.getElementById(typingId).remove();
+                addMessage(reply, "ai");
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById(typingId).innerHTML = "哎呀，连接出问题了～<br>请检查网络或API Key是否正确";
+            }
+        }
+
+        function addMessage(text, sender, isTyping = false) {
+            const messages = document.getElementById("messages");
+            const div = document.createElement("div");
+            div.className = `message ${sender}`;
+            if (isTyping) div.id = "typing-" + Date.now();
+            div.innerHTML = text;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            return div.id;
+        }
+
+        // 回车发送
+        document.getElementById("userInput").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+</html>
